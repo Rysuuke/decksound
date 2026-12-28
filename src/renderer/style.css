@@ -81,7 +81,7 @@ ol.hint { padding-left: 18px; }
 .pad { position: relative; }
 .card .play {
   display: flex; align-items: center; justify-content: center;
-  width: 100%; height: 96px; padding: 20px 8px;
+  flex-direction: column; gap: 4px; width: 100%; height: 132px; padding: 20px 8px;
   background: var(--raised); border-color: var(--line); border-top: 3px solid var(--tag);
   box-shadow: 0 3px 0 #000; font-weight: 600; line-height: 1.25;
 }
@@ -89,7 +89,14 @@ ol.hint { padding-left: 18px; }
 .card .name { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
 .card.playing .play { background: var(--amber); border-color: var(--amber); color: #17130a; }
 .card.drop .play { outline: 2px dashed var(--text); outline-offset: 2px; }
-.card input[type="text"] { width: 100%; height: 96px; box-sizing: border-box; text-align: center; user-select: text; }
+.card.with-image .play { padding: 6px; }
+.card.with-image img { width: 96px; height: 96px; border-radius: 6px; object-fit: cover; }
+.card.with-image .name { -webkit-line-clamp: 1; font-size: 12px; overflow-wrap: anywhere; }
+.card.with-image .badge, .card.with-image .stop { bottom: 28px; }
+.card.with-image .badge:not(:empty) { padding: 2px 4px; background: #000b; border-radius: 3px; color: #fff; }
+.card.with-image .stop, .card.with-image .toggle { background: #000b; color: #fff; }
+.controls .photo { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 12px; }
+.card input[type="text"] { width: 100%; height: 132px; box-sizing: border-box; text-align: center; user-select: text; }
 
 .badge { position: absolute; left: 6px; bottom: 5px; display: flex; gap: 5px; align-items: center; pointer-events: none; color: var(--muted); font-size: 10px; }
 .card.playing .badge { color: #17130a; }

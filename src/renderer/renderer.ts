@@ -30,6 +30,7 @@ let micStream: MediaStream | null = null;
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
 const playing = new Map<string, AudioBufferSourceNode[]>();
+const playingGains = new Map<string, GainNode[]>(); // para mudar o volume durante a reprodução
 let stopCount = 0;
 
 function loadBuffer(id: string): Promise<AudioBuffer> {
@@ -76,6 +77,7 @@ async function play(id: string): Promise<void> {
     if (stopOnly) return;
 
     const contexts = [monitorContext, virtualContext].filter((c): c is AudioContext => c !== null);
+    const gains: GainNode[] = [];
     const sources = contexts.map((context) => {
       void context.resume();
       const source = context.createBufferSource();
@@ -83,6 +85,7 @@ async function play(id: string): Promise<void> {
       source.loop = sound.loop;
       const gain = context.createGain();
       gain.gain.value = sound.volume;
+      gains.push(gain);
       source.connect(gain).connect(context === monitorContext ? monitorMaster : virtualMaster!);
       source.start();
       return source;
@@ -92,6 +95,7 @@ async function play(id: string): Promise<void> {
       setPlaying(id, false);
     };
     playing.set(id, sources);
+    playingGains.set(id, gains);
     setPlaying(id, true);
   } catch (error) {
     showStatus(`Não foi possível tocar "${sound.name}". O arquivo foi movido ou está corrompido? (${error})`);
@@ -244,6 +248,7 @@ function button(label: string, className: string, onClick: () => void): HTMLButt
 
 const ICONS = {
 
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
   chevron: 'M6 9l6 6 6-6',
   stop: 'M6 6h12v12H6z',
   loop: 'M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
@@ -306,6 +311,10 @@ function createControls(sound: Sound, card: HTMLElement): HTMLElement {
   volume.max = '100';
   volume.value = String(Math.round(sound.volume * 100));
   volume.title = 'Volume';
+  // Ouve a mudança enquanto arrasta; salva ao soltar.
+  volume.addEventListener('input', () => {
+    for (const gain of playingGains.get(sound.id) ?? []) gain.gain.value = Number(volume.value) / 100;
+  });
   volume.addEventListener('change', async () => {
     render(await api.updateSound(sound.id, { volume: Number(volume.value) / 100 }));
   });
@@ -341,7 +350,15 @@ function createControls(sound: Sound, card: HTMLElement): HTMLElement {
 
   const controls = document.createElement('div');
   controls.className = 'controls';
-  controls.append(volume, row, hotkey);
+  const photo = button(sound.image ? 'Trocar foto' : 'Adicionar foto', 'photo', async () => {
+    render(await api.chooseImage(sound.id));
+  });
+  photo.prepend(icon('image'));
+
+  controls.append(volume, row, hotkey, photo);
+  if (sound.image) {
+    controls.append(button('Remover foto', 'photo quiet', async () => render(await api.removeImage(sound.id))));
+  }
 
   if (state.config.categories.length) {
     const category = document.createElement('select');
@@ -368,6 +385,14 @@ function createCard(sound: Sound): HTMLElement {
   const name = document.createElement('span');
   name.className = 'name';
   name.textContent = sound.name;
+  if (sound.image) {
+    const picture = document.createElement('img');
+    picture.src = sound.image;
+    picture.alt = '';
+    picture.draggable = false; // o arrasto é o do botão
+    playButton.append(picture);
+    card.classList.add('with-image');
+  }
   playButton.append(name);
   playButton.title = sound.credit ? `${sound.name}\n${sound.credit}` : sound.name;
   playButton.draggable = true;

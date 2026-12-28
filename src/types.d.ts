@@ -7,6 +7,7 @@ interface Sound {
   loop: boolean; // repete até ser parado
   categoryId: string; // '' = sem categoria
   credit?: string; // autor e licença de sons baixados
+  image?: string; // miniatura do botão, como data URL
 }
 
 interface FreesoundResult {
@@ -57,6 +58,8 @@ interface SoundboardApi {
   addSounds(categoryId: string): Promise<AppState>;
   updateSound(id: string, patch: Partial<Omit<Sound, 'id' | 'path'>>): Promise<AppState>;
   removeSound(id: string): Promise<AppState>;
+  chooseImage(id: string): Promise<AppState>;
+  removeImage(id: string): Promise<AppState>;
   moveSound(id: string, targetId: string): Promise<AppState>;
   addCategory(name: string): Promise<AppState>;
   renameCategory(id: string, name: string): Promise<AppState>;

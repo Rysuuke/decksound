@@ -116,6 +116,16 @@ function updateTray(): void {
   tray.on('click', showWindow);
 }
 
+/** Recorta o centro em um quadrado pequeno, guardado junto da configuração. */
+function thumbnail(file: string): string | null {
+  const image = nativeImage.createFromPath(file);
+  if (image.isEmpty()) return null;
+  const { width, height } = image.getSize();
+  const side = Math.min(width, height);
+  const square = image.crop({ x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), width: side, height: side });
+  return `data:image/jpeg;base64,${square.resize({ width: 192, height: 192, quality: 'best' }).toJPEG(85).toString('base64')}`;
+}
+
 function commit(): AppState {
   saveConfig();
   registerHotkeys();
@@ -223,6 +233,30 @@ function setupIpc(): void {
     const to = config.sounds.findIndex((s) => s.id === targetId);
     if (from < 0 || to < 0 || from === to) return state();
     config.sounds.splice(to, 0, ...config.sounds.splice(from, 1));
+    return commit();
+  });
+
+  ipcMain.handle('sounds:choose-image', async (_event, id: string) => {
+    const sound = config.sounds.find((s) => s.id === id);
+    if (!sound) return state();
+    const result = await dialog.showOpenDialog(win!, {
+      title: 'Escolher foto do botão',
+      properties: ['openFile'],
+      filters: [{ name: 'Imagem', extensions: ['png', 'jpg', 'jpeg'] }],
+    });
+    if (!result.filePaths[0]) return state();
+    const image = thumbnail(result.filePaths[0]);
+    if (!image) {
+      dialog.showErrorBox('Imagem inválida', 'Não foi possível ler essa imagem. Use um arquivo PNG ou JPG.');
+      return state();
+    }
+    sound.image = image;
+    return commit();
+  });
+
+  ipcMain.handle('sounds:remove-image', (_event, id: string) => {
+    const sound = config.sounds.find((s) => s.id === id);
+    if (sound) delete sound.image;
     return commit();
   });
 
