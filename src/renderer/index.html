@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src https://freesound.org https://*.freesound.org">
+  <title>DeckSound</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav id="views" aria-label="Telas">
+      <button id="view-sounds" class="active">Mesa</button>
+      <button id="view-search">Adicionar sons</button>
+    </nav>
+    <div class="tools">
+      <button id="view-settings" title="Configurações" aria-label="Configurações">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button id="help" title="Ajuda" aria-label="Ajuda">?</button>
+
+    </div>
+  </header>
+
+  <p id="status" role="status"></p>
+
+  <div id="sounds-view">
+    <nav id="categories" aria-label="Categorias"></nav>
+    <main id="grid"></main>
+  </div>
+
+  <div id="search-view" hidden>
+    <label class="target">Adicionar na categoria <select id="target-category"></select></label>
+
+    <section class="source">
+      <h2>Do computador</h2>
+      <button id="add-local" class="primary">Escolher arquivos</button>
+      <span class="hint">MP3, WAV ou OGG</span>
+    </section>
+
+    <h2>Buscar no Freesound</h2>
+    <div id="no-key" hidden>
+      <p>Para buscar, cadastre a sua chave do Freesound.</p>
+      <button id="go-settings" class="primary">Abrir configurações</button>
+    </div>
+
+    <div id="search-panel" hidden>
+      <form id="search-form">
+        <input id="query" type="search" placeholder="Buscar em inglês: rain, tavern, forest" aria-label="Buscar" maxlength="100" required>
+        <button class="primary">Buscar</button>
+        <label><input id="only-free" type="checkbox" checked> Só uso livre (CC0)</label>
+      </form>
+      <ul id="results"></ul>
+      <button id="more" hidden>Carregar mais</button>
+    </div>
+  </div>
+
+  <div id="settings-view" hidden>
+    <section>
+      <h2>Áudio</h2>
+      <label class="field">Onde você ouve<select id="monitor"></select></label>
+      <label class="field">Volume para você<input id="monitor-volume" type="range" min="0" max="100"></label>
+      <label class="field">Microfone virtual (os outros ouvem)<select id="virtual"></select></label>
+      <label class="field">Volume dos sons para os outros<input id="virtual-volume" type="range" min="0" max="100"></label>
+      <label class="field">Seu microfone<select id="mic"></select></label>
+    </section>
+
+    <section>
+      <h2>Freesound</h2>
+      <p id="key-status" class="hint"></p>
+      <ol class="hint">
+        <li>Crie uma conta no Freesound e confirme o e-mail.</li>
+        <li>Abra a página de chaves, preencha o nome e a descrição e aceite os termos.</li>
+        <li>Copie o código da coluna "Client secret/Api key" e cole abaixo.</li>
+      </ol>
+      <form id="key-form">
+        <input id="key" type="password" placeholder="Chave da API" aria-label="Chave da API" required>
+        <button class="primary">Salvar chave</button>
+        <button id="key-page" type="button">Abrir página de chaves</button>
+        <button id="remove-key" type="button" class="quiet" hidden>Remover chave</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Geral</h2>
+      <label class="field">Atalho para parar tudo<button id="stop-hotkey"></button></label>
+      <label class="check"><input id="close-to-tray" type="checkbox"> Ao fechar, continuar na bandeja do sistema</label>
+      <label class="check"><input id="start-with-windows" type="checkbox"> Iniciar com o Windows</label>
+      <p id="startup-hint" class="hint" hidden>Disponível só no app instalado.</p>
+    </section>
+  </div>
+
+  <button id="stop" hidden>Parar tudo</button>
+
+  <dialog id="guide" aria-label="Primeiros passos">
+    <p id="guide-count" class="hint"></p>
+
+    <section class="step">
+      <h2>Instale o VB-CABLE</h2>
+      <p>Ele é o microfone virtual que leva os sons para o Discord, jogos e chamadas. Se só você vai ouvir, pule este passo.</p>
+      <ol>
+        <li>Baixe o pacote para Windows e extraia o ZIP.</li>
+        <li>Clique com o botão direito em <b>VBCABLE_Setup_x64.exe</b> e execute como administrador.</li>
+        <li>Reinicie o computador.</li>
+        <li>Em <b>Configurações</b>, escolha <b>CABLE Input</b> como microfone virtual e o seu microfone em <b>Seu microfone</b>.</li>
+        <li>No Discord ou no jogo, use <b>CABLE Output</b> como microfone e desative a supressão de ruído.</li>
+      </ol>
+      <button id="guide-vbcable">Baixar o VB-CABLE</button>
+      <p class="hint">https://vb-audio.com/Cable/ · donationware da VB-Audio</p>
+    </section>
+
+    <section class="step" hidden>
+      <h2>Crie a chave do Freesound</h2>
+      <p>Ela libera a busca de sons dentro do app. É gratuita, para uso não comercial.</p>
+      <ol>
+        <li>Crie uma conta em freesound.org e confirme o e-mail.</li>
+        <li>Abra a página de chaves, preencha o nome e a descrição e aceite os termos.</li>
+        <li>Copie o código da coluna <b>Client secret/Api key</b>.</li>
+        <li>Cole em <b>Configurações</b>, na seção <b>Freesound</b>.</li>
+      </ol>
+      <button id="guide-freesound">Abrir página de chaves</button>
+      <p class="hint">https://freesound.org/apiv2/apply</p>
+    </section>
+
+    <div class="guide-nav">
+      <button id="guide-close" class="quiet">Fechar</button>
+      <span></span>
+      <button id="guide-back">Voltar</button>
+      <button id="guide-next" class="primary">Próximo</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="confirm-message">
+    <form method="dialog">
+      <p id="confirm-message"></p>
+      <button value="cancel" autofocus>Cancelar</button>
+      <button value="ok" class="danger">Confirmar</button>
+    </form>
+  </dialog>
+
+  <dialog id="capture">
+    <p>Pressione o atalho</p>
+    <small>Use Ctrl ou Alt junto com a tecla. F1–F24 e o teclado numérico funcionam sozinhos.<br>
+      Esc cancela. Backspace remove o atalho.</small>
+  </dialog>
+
+  <script src="../../dist/renderer/renderer.js"></script>
+  <script src="../../dist/renderer/search.js"></script>
+  <script src="../../dist/renderer/guide.js"></script>
+</body>
+</html>

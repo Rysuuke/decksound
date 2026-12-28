@@ -1,0 +1,77 @@
+interface Sound {
+  id: string;
+  name: string;
+  path: string;
+  volume: number; // 0 a 1
+  hotkey: string; // accelerator do Electron, '' = sem atalho
+  loop: boolean; // repete até ser parado
+  categoryId: string; // '' = sem categoria
+  credit?: string; // autor e licença de sons baixados
+}
+
+interface FreesoundResult {
+  id: number;
+  name: string;
+  author: string;
+  license: string;
+  duration: number; // segundos
+  url: string;
+  previewUrl: string; // MP3 leve, só para ouvir antes de adicionar
+}
+
+interface FreesoundPage {
+  results: FreesoundResult[];
+  hasMore: boolean;
+}
+
+interface Category {
+  id: string;
+  name: string;
+}
+
+interface Settings {
+  monitorDeviceId: string; // '' = saída padrão do Windows
+  virtualDeviceId: string; // '' = não enviar para microfone virtual
+  micDeviceId: string; // '' = não enviar a voz
+  stopHotkey: string;
+  monitorVolume: number; // 0 a 1
+  virtualVolume: number; // 0 a 1, só os sons (a voz não muda)
+  closeToTray: boolean;
+  guideSeen: boolean; // o guia de primeiros passos já foi fechado
+}
+
+interface Config {
+  sounds: Sound[];
+  categories: Category[];
+  settings: Settings;
+}
+
+interface AppState {
+  config: Config;
+  failedHotkeys: string[];
+  startWithWindows: boolean | null; // null = indisponível fora do app instalado
+}
+
+interface SoundboardApi {
+  getState(): Promise<AppState>;
+  addSounds(categoryId: string): Promise<AppState>;
+  updateSound(id: string, patch: Partial<Omit<Sound, 'id' | 'path'>>): Promise<AppState>;
+  removeSound(id: string): Promise<AppState>;
+  moveSound(id: string, targetId: string): Promise<AppState>;
+  addCategory(name: string): Promise<AppState>;
+  renameCategory(id: string, name: string): Promise<AppState>;
+  removeCategory(id: string): Promise<AppState>;
+  updateSettings(patch: Partial<Settings>): Promise<AppState>;
+  readSound(id: string): Promise<Uint8Array>;
+  suspendHotkeys(suspended: boolean): Promise<AppState>;
+  freesoundHasKey(): Promise<boolean>;
+  freesoundSaveKey(key: string): Promise<void>;
+  freesoundSearch(query: string, page: number, onlyFree: boolean): Promise<FreesoundPage>;
+  freesoundAdd(id: number, categoryId: string, highQuality: boolean): Promise<AppState>;
+  freesoundOpenKeyPage(): Promise<void>;
+  openVbCablePage(): Promise<void>;
+  freesoundRemoveKey(): Promise<void>;
+  setStartWithWindows(enabled: boolean): Promise<AppState>;
+  onPlay(callback: (id: string) => void): void;
+  onStop(callback: () => void): void;
+}

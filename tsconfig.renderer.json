@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "esnext",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "rootDir": "src",
+    "outDir": "dist",
+    "strict": true,
+    "types": []
+  },
+  "files": ["src/types.d.ts", "src/renderer/renderer.ts", "src/renderer/search.ts", "src/renderer/guide.ts"]
+}

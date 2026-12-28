@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "rootDir": "src",
+    "outDir": "dist",
+    "strict": true,
+    "types": ["node"]
+  },
+  "files": ["src/types.d.ts", "src/main.ts", "src/freesound.ts", "src/preload.ts"]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "decksound",
+  "productName": "DeckSound",
+  "version": "0.1.0",
+  "description": "DeckSound: soundboard para Windows com atalhos globais e microfone virtual",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.renderer.json",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "local.decksound.app",
+    "productName": "DeckSound",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*.js",
+      "src/renderer/index.html",
+      "src/renderer/style.css",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "DeckSound-Setup-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.1.2"
+  }
+}
