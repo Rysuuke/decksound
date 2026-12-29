@@ -108,6 +108,7 @@ async function applyDevices(): Promise<void> {
   stopAll();
   micStream?.getTracks().forEach((track) => track.stop());
   micStream = null;
+  micAlert.hidden = true;
   await virtualContext?.close();
   virtualContext = null;
 
@@ -131,15 +132,36 @@ async function applyDevices(): Promise<void> {
   virtualMaster.connect(context.destination);
   virtualContext = context;
 
-  if (!micDeviceId) return;
-  try {
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: { deviceId: { exact: micDeviceId }, echoCancellation: false, autoGainControl: false },
-    });
-    context.createMediaStreamSource(micStream).connect(context.destination);
-  } catch {
-    showStatus('Não foi possível abrir o seu microfone. Confira a permissão nas configurações do Windows.');
+  await openMic();
+}
+
+const micAlert = $<HTMLDivElement>('mic-alert');
+
+/** Liga o seu microfone ao cabo virtual, sem interromper os sons que estão tocando. */
+async function openMic(): Promise<void> {
+  micStream?.getTracks().forEach((track) => track.stop());
+  micStream = null;
+  micAlert.hidden = true;
+  const context = virtualContext;
+  const { micDeviceId } = state.config.settings;
+  if (!context || !micDeviceId) return;
+
+  // Um aparelho recém-conectado pode falhar na primeira tentativa.
+  for (const delay of [0, 800, 2000]) {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { deviceId: { exact: micDeviceId }, echoCancellation: false, autoGainControl: false },
+      });
+      context.createMediaStreamSource(micStream).connect(context.destination);
+      // O microfone pode cair depois de aberto (cabo solto, outro programa).
+      micStream.getAudioTracks()[0].addEventListener('ended', () => (micAlert.hidden = false));
+      return;
+    } catch {
+      // tenta de novo
+    }
   }
+  micAlert.hidden = false;
 }
 
 // Trocas de dispositivo em sequência não podem se sobrepor.
@@ -589,6 +611,20 @@ async function init(): Promise<void> {
   api.onPlay((id) => void play(id));
   api.onStop(stopAll);
   api.onStopOne(stopSound);
+
+  $('mic-retry').addEventListener('click', () => {
+    deviceQueue = deviceQueue.then(openMic).catch((error) => showStatus(String(error)));
+  });
+  for (const [id, run] of [['backup-export', api.exportBackup], ['backup-import', api.importBackup]] as const) {
+    const control = $<HTMLButtonElement>(id);
+    control.addEventListener('click', async () => {
+      control.disabled = true;
+      const result = await run();
+      control.disabled = false;
+      render(result.state);
+      $('backup-message').textContent = result.message;
+    });
+  }
   // Repetição marcada pelo celular: vale também para o som que já está tocando.
   api.onLoopChanged(async (id, loop) => {
     for (const source of playing.get(id) ?? []) source.loop = loop;

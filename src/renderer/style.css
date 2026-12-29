@@ -62,6 +62,8 @@ ol.hint { padding-left: 18px; }
 #remote-url { overflow-wrap: anywhere; user-select: text; }
 
 
+#mic-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--red); border-radius: 3px; background: #d5523f22; }
+#mic-alert span { flex: 1 1 260px; }
 #status { margin: 8px 0; min-height: 18px; color: var(--amber); font-size: 12px; }
 
 #categories { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }

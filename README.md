@@ -32,6 +32,10 @@ A API é gratuita só para [uso não comercial](https://freesound.org/docs/api/t
 
 Se a página não abrir, permita o DeckSound no firewall do Windows e no antivírus. A conexão não é criptografada: use só na sua rede de casa. **Desconectar celulares** troca o código de acesso.
 
+## Backup
+
+Em **Configurações → Backup**, **Exportar** grava sons, fotos e categorias em um arquivo `.decksound`. **Importar** acrescenta o conteúdo ao que já existe, sem apagar nada. Dispositivos de áudio e a chave do Freesound não vão no arquivo.
+
 ## Rodar
 
 Requer o [Node.js](https://nodejs.org/) 22.12 ou mais novo.

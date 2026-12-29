@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, session, shell, Menu, nativeImage, Tray } from 'electron';
 import * as freesound from './freesound';
 import * as remote from './remote';
+import * as backup from './backup';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -83,19 +84,9 @@ function showWindow(): void {
   win?.focus();
 }
 
-/** Ícone desenhado em código: quatro botões âmbar. */
-function trayImage() {
-  const size = 32;
-  const pixels = Buffer.alloc(size * size * 4); // BGRA, fundo transparente
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (x % 16 >= 2 && x % 16 < 14 && y % 16 >= 2 && y % 16 < 14) {
-        pixels.set([0x3b, 0xa2, 0xe9, 0xff], (y * size + x) * 4);
-      }
-    }
-  }
-  return nativeImage.createFromBitmap(pixels, { width: size, height: size });
-}
+/** O mesmo ícone do app, reduzido para a bandeja. */
+const trayImage = () =>
+  nativeImage.createFromPath(path.join(__dirname, '..', 'build', 'icon.png')).resize({ width: 32, height: 32 });
 
 function updateTray(): void {
   if (!config.settings.closeToTray) {
@@ -173,6 +164,42 @@ function setupIpc(): void {
   ipcMain.on('playing:changed', (_event, ids: unknown) => {
     if (Array.isArray(ids)) playingIds = ids.filter((id) => typeof id === 'string');
   });
+  const BACKUP_FILTERS = [{ name: 'Backup do DeckSound', extensions: ['decksound'] }];
+  const plural = (n: number) => (n === 1 ? '1 som' : `${n} sons`);
+
+  ipcMain.handle('backup:export', async (): Promise<BackupResult> => {
+    const date = new Date().toISOString().slice(0, 10);
+    const target = await dialog.showSaveDialog(win!, {
+      title: 'Exportar backup',
+      defaultPath: path.join(app.getPath('documents'), `DeckSound-${date}.decksound`),
+      filters: BACKUP_FILTERS,
+    });
+    if (!target.filePath) return { state: state(), message: '' };
+    try {
+      const { exported, missing } = await backup.exportTo(target.filePath, config);
+      const warning = missing.length ? ` Ficaram de fora (arquivo não encontrado): ${missing.join(', ')}.` : '';
+      return { state: state(), message: `Backup salvo com ${plural(exported)}.${warning}` };
+    } catch (error) {
+      return { state: state(), message: `Não foi possível exportar. ${(error as Error).message}` };
+    }
+  });
+
+  ipcMain.handle('backup:import', async (): Promise<BackupResult> => {
+    const source = await dialog.showOpenDialog(win!, {
+      title: 'Importar backup',
+      properties: ['openFile'],
+      filters: BACKUP_FILTERS,
+    });
+    if (!source.filePaths[0]) return { state: state(), message: '' };
+    try {
+      const { added, skipped } = await backup.importFrom(source.filePaths[0], config);
+      const ignored = skipped ? ` Ignorados (repetidos ou inválidos): ${skipped}.` : '';
+      return { state: commit(), message: `Importado: ${plural(added)}.${ignored}` };
+    } catch (error) {
+      return { state: commit(), message: `Não foi possível importar. ${(error as Error).message}` };
+    }
+  });
+
   ipcMain.handle('remote:info', () => remote.info(config.settings.remoteEnabled));
   ipcMain.handle('remote:set-enabled', async (_event, enabled: boolean) => {
     config.settings.remoteEnabled = enabled === true;
@@ -348,7 +375,8 @@ function createWindow(): void {
     minWidth: 560,
     minHeight: 400,
     autoHideMenuBar: true,
-    backgroundColor: '#16171d',
+    backgroundColor: '#121211',
+    show: false, // aparece só com a tela desenhada, sem o intervalo preto
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       backgroundThrottling: false, // o áudio precisa responder com a janela minimizada
@@ -363,6 +391,7 @@ function createWindow(): void {
     win?.hide();
   });
   win.on('closed', () => (win = null));
+  win.once('ready-to-show', () => win?.show());
   win.loadFile(path.join(__dirname, '..', 'src', 'renderer', 'index.html'));
 }
 

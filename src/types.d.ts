@@ -60,7 +60,14 @@ interface RemoteInfo {
   addresses: Array<{ name: string; address: string; url: string; qr: string }>;
 }
 
+interface BackupResult {
+  state: AppState;
+  message: string; // '' = cancelado
+}
+
 interface SoundboardApi {
+  exportBackup(): Promise<BackupResult>;
+  importBackup(): Promise<BackupResult>;
   remoteInfo(): Promise<RemoteInfo>;
   setRemoteEnabled(enabled: boolean): Promise<RemoteInfo>;
   resetRemote(): Promise<RemoteInfo>;
