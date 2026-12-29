@@ -24,6 +24,14 @@ Soundboard para Windows: toca MP3, WAV e OGG, com atalhos globais e envio para m
 
 A API é gratuita só para [uso não comercial](https://freesound.org/docs/api/terms_of_use.html). Sons CC BY e CC BY-NC exigem crédito ao autor; passe o mouse sobre o som para ver autor e licença. A busca mostra áudios de até 10 minutos. As duas opções são os MP3 de prévia do site, não o arquivo original.
 
+## Controle pelo celular
+
+1. No PC, abra **Configurações → Celular** e ligue **Controlar pelo celular**.
+2. Com o celular na mesma rede Wi-Fi, leia o QR code.
+3. Os botões tocam no PC. Embaixo de cada um, **∞** liga a repetição e **■** para só aquele som. No menu do navegador, use **Adicionar à tela inicial** para criar um atalho.
+
+Se a página não abrir, permita o DeckSound no firewall do Windows e no antivírus. A conexão não é criptografada: use só na sua rede de casa. **Desconectar celulares** troca o código de acesso.
+
 ## Rodar
 
 Requer o [Node.js](https://nodejs.org/) 22.12 ou mais novo.

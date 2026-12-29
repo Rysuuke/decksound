@@ -1,12 +1,12 @@
 {
   "name": "decksound",
   "productName": "DeckSound",
-  "version": "0.1.2",
+  "version": "0.2.1",
   "description": "DeckSound: soundboard para Windows com atalhos globais e microfone virtual",
   "private": true,
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.renderer.json",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.renderer.json && tsc -p tsconfig.remote.json",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never"
   },
@@ -20,6 +20,8 @@
       "dist/**/*.js",
       "src/renderer/index.html",
       "src/renderer/style.css",
+      "src/remote/index.html",
+      "src/remote/style.css",
       "package.json"
     ],
     "win": {
@@ -34,8 +36,12 @@
   },
   "devDependencies": {
     "@types/node": "^24.9.0",
+    "@types/qrcode": "^1.5.6",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
   }
 }

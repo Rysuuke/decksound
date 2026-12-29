@@ -22,6 +22,12 @@ const api: SoundboardApi = {
   openVbCablePage: () => ipcRenderer.invoke('app:open-vbcable-page'),
   freesoundRemoveKey: () => ipcRenderer.invoke('freesound:remove-key'),
   setStartWithWindows: (enabled) => ipcRenderer.invoke('app:start-with-windows', enabled),
+  remoteInfo: () => ipcRenderer.invoke('remote:info'),
+  setRemoteEnabled: (enabled) => ipcRenderer.invoke('remote:set-enabled', enabled),
+  resetRemote: () => ipcRenderer.invoke('remote:reset'),
+  reportPlaying: (ids) => ipcRenderer.send('playing:changed', ids),
+  onLoopChanged: (callback) => ipcRenderer.on('loop-changed', (_event, id: string, loop: boolean) => callback(id, loop)),
+  onStopOne: (callback) => ipcRenderer.on('stop-one', (_event, id: string) => callback(id)),
   onPlay: (callback) => ipcRenderer.on('play', (_event, id: string) => callback(id)),
   onStop: (callback) => ipcRenderer.on('stop', () => callback()),
 };

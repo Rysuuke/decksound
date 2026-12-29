@@ -45,6 +45,7 @@ function loadBuffer(id: string): Promise<AudioBuffer> {
 
 function setPlaying(id: string, active: boolean): void {
   grid.querySelector(`[data-id="${CSS.escape(id)}"]`)?.classList.toggle('playing', active);
+  api.reportPlaying([...playing.keys()]);
   // "Parar tudo" só aparece enquanto há som tocando.
   $('stop').hidden = playing.size === 0;
   $('stop').textContent = playing.size > 1 ? `Parar tudo (${playing.size})` : 'Parar tudo';
@@ -587,6 +588,13 @@ async function init(): Promise<void> {
 
   api.onPlay((id) => void play(id));
   api.onStop(stopAll);
+  api.onStopOne(stopSound);
+  // Repetição marcada pelo celular: vale também para o som que já está tocando.
+  api.onLoopChanged(async (id, loop) => {
+    for (const source of playing.get(id) ?? []) source.loop = loop;
+    render(await api.getState());
+  });
+  api.reportPlaying([]);
 
   // Sem uma permissão de áudio ativa, o navegador pode ocultar os nomes dos dispositivos.
   try {

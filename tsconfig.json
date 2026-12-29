@@ -7,5 +7,5 @@
     "strict": true,
     "types": ["node"]
   },
-  "files": ["src/types.d.ts", "src/main.ts", "src/freesound.ts", "src/preload.ts"]
+  "files": ["src/types.d.ts", "src/main.ts", "src/freesound.ts", "src/remote.ts", "src/preload.ts"]
 }

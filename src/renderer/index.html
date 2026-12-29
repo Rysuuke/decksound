@@ -65,6 +65,19 @@
     </section>
 
     <section>
+      <h2>Celular</h2>
+      <label class="check"><input id="remote-enabled" type="checkbox"> Controlar pelo celular (mesma rede Wi-Fi)</label>
+      <p id="remote-error" class="hint"></p>
+      <div id="remote-pairing" hidden>
+        <p class="hint">Aponte a câmera do celular para o código. Se o Windows perguntar, permita o acesso à rede.</p>
+        <label id="remote-network" class="field">Rede<select id="remote-address"></select></label>
+        <img id="remote-qr" alt="QR code para abrir no celular" width="200" height="200">
+        <p id="remote-url" class="hint"></p>
+        <button id="remote-reset">Desconectar celulares</button>
+      </div>
+    </section>
+
+    <section>
       <h2>Freesound</h2>
       <p id="key-status" class="hint"></p>
       <ol class="hint">
@@ -146,5 +159,6 @@
   <script src="../../dist/renderer/renderer.js"></script>
   <script src="../../dist/renderer/search.js"></script>
   <script src="../../dist/renderer/guide.js"></script>
+  <script src="../../dist/renderer/mobile.js"></script>
 </body>
 </html>

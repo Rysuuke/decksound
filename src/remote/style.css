@@ -1,0 +1,27 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+body { margin: 0; padding: 0 8px 90px; background: #121211; color: #ebe9e2; user-select: none; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; background: #262623; border: 1px solid #34342f; border-radius: 6px; touch-action: manipulation; }
+
+#tabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; background: #121211; }
+#tabs button { flex: none; padding: 7px 12px; font-size: 13px; color: #908e85; }
+#tabs .active { color: #ebe9e2; border-color: #ebe9e2; }
+#message { margin: 4px 0 8px; font-size: 13px; color: #e9a23b; }
+#message:empty { display: none; }
+
+#grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 600px) { #grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } }
+.card { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pad { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; aspect-ratio: 1; padding: 4px; min-width: 0; overflow: hidden; }
+.pad img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 4px; pointer-events: none; }
+.pad span { width: 100%; font-size: 11px; line-height: 1.2; text-align: center; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+.pad img + span { -webkit-line-clamp: 1; }
+.pad:active { transform: scale(0.95); }
+.card.playing .pad { background: #e9a23b; border-color: #e9a23b; color: #17130a; }
+.controls { display: flex; gap: 3px; }
+.controls button { flex: 1; height: 32px; padding: 0; color: #908e85; }
+.controls .loop { font-size: 20px; line-height: 1; }
+.controls .loop[aria-pressed="true"] { background: #e9a23b; border-color: #e9a23b; color: #17130a; }
+.controls .stop:enabled { background: #d5523f; border-color: #d5523f; color: #fff; }
+.controls .stop:disabled { opacity: 0.35; }
+#stop-all { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 14px; background: #d5523f; border-color: #d5523f; color: #fff; font-weight: 600; }

@@ -38,6 +38,7 @@ interface Settings {
   monitorVolume: number; // 0 a 1
   virtualVolume: number; // 0 a 1, só os sons (a voz não muda)
   closeToTray: boolean;
+  remoteEnabled: boolean; // controle pelo celular
   guideSeen: boolean; // o guia de primeiros passos já foi fechado
 }
 
@@ -53,7 +54,19 @@ interface AppState {
   startWithWindows: boolean | null; // null = indisponível fora do app instalado
 }
 
+interface RemoteInfo {
+  enabled: boolean;
+  error: string;
+  addresses: Array<{ name: string; address: string; url: string; qr: string }>;
+}
+
 interface SoundboardApi {
+  remoteInfo(): Promise<RemoteInfo>;
+  setRemoteEnabled(enabled: boolean): Promise<RemoteInfo>;
+  resetRemote(): Promise<RemoteInfo>;
+  reportPlaying(ids: string[]): void;
+  onStopOne(callback: (id: string) => void): void;
+  onLoopChanged(callback: (id: string, loop: boolean) => void): void;
   getState(): Promise<AppState>;
   addSounds(categoryId: string): Promise<AppState>;
   updateSound(id: string, patch: Partial<Omit<Sound, 'id' | 'path'>>): Promise<AppState>;

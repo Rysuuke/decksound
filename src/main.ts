@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, session, shell, Menu, nativeImage, Tray } from 'electron';
 import * as freesound from './freesound';
+import * as remote from './remote';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -15,7 +16,7 @@ function defaultConfig(): Config {
   return {
     sounds: [],
     categories: [],
-    settings: { monitorDeviceId: '', virtualDeviceId: '', micDeviceId: '', stopHotkey: '', monitorVolume: 1, virtualVolume: 1, closeToTray: false, guideSeen: false },
+    settings: { monitorDeviceId: '', virtualDeviceId: '', micDeviceId: '', stopHotkey: '', monitorVolume: 1, virtualVolume: 1, closeToTray: false, guideSeen: false, remoteEnabled: false },
   };
 }
 
@@ -126,7 +127,32 @@ function thumbnail(file: string): string | null {
   return `data:image/jpeg;base64,${square.resize({ width: 192, height: 192, quality: 'best' }).toJPEG(85).toString('base64')}`;
 }
 
+// Estado consultado pelo celular.
+let libraryVersion = Date.now();
+let playingIds: string[] = [];
+
+const remoteHost: remote.RemoteHost = {
+  version: () => libraryVersion,
+  playing: () => playingIds,
+  // Sem caminhos de arquivo: o celular só precisa do que aparece no botão.
+  library: () => ({
+    categories: config.categories,
+    sounds: config.sounds.map(({ id, name, image, categoryId, loop }) => ({ id, name, image, categoryId, loop })),
+  }),
+  play: (id) => win?.webContents.send('play', id),
+  stop: (id) => win?.webContents.send('stop-one', id),
+  stopAll: () => win?.webContents.send('stop'),
+  setLoop: (id, loop) => {
+    const sound = config.sounds.find((s) => s.id === id);
+    if (!sound) return;
+    sound.loop = loop;
+    commit();
+    win?.webContents.send('loop-changed', id, loop);
+  },
+};
+
 function commit(): AppState {
+  libraryVersion++;
   saveConfig();
   registerHotkeys();
   return state();
@@ -143,6 +169,22 @@ function releaseHotkey(accelerator: string): void {
 
 function setupIpc(): void {
   ipcMain.handle('state:get', () => state());
+
+  ipcMain.on('playing:changed', (_event, ids: unknown) => {
+    if (Array.isArray(ids)) playingIds = ids.filter((id) => typeof id === 'string');
+  });
+  ipcMain.handle('remote:info', () => remote.info(config.settings.remoteEnabled));
+  ipcMain.handle('remote:set-enabled', async (_event, enabled: boolean) => {
+    config.settings.remoteEnabled = enabled === true;
+    saveConfig();
+    if (config.settings.remoteEnabled) await remote.start(remoteHost);
+    else remote.stop();
+    return remote.info(config.settings.remoteEnabled);
+  });
+  ipcMain.handle('remote:reset', () => {
+    remote.resetToken();
+    return remote.info(config.settings.remoteEnabled);
+  });
 
   const hasCategory = (id: string) => config.categories.some((c) => c.id === id);
 
@@ -343,6 +385,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     registerHotkeys();
     updateTray();
+    if (config.settings.remoteEnabled) void remote.start(remoteHost);
   });
 
   app.on('will-quit', () => globalShortcut.unregisterAll());

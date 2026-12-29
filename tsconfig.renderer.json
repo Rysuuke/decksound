@@ -8,5 +8,5 @@
     "strict": true,
     "types": []
   },
-  "files": ["src/types.d.ts", "src/renderer/renderer.ts", "src/renderer/search.ts", "src/renderer/guide.ts"]
+  "files": ["src/types.d.ts", "src/renderer/renderer.ts", "src/renderer/search.ts", "src/renderer/guide.ts", "src/renderer/mobile.ts"]
 }
