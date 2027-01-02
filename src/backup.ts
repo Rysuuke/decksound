@@ -53,8 +53,8 @@ function safeHotkey(value: unknown): string {
   return /^(F\d|num)/.test(accelerator) || /(Ctrl|Alt)\+/.test(accelerator) ? accelerator : '';
 }
 
-const safeImage = (value: unknown) =>
-  typeof value === 'string' && value.length < 200_000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value)
+const safeImage = (value: unknown, maxLength = 200_000) =>
+  typeof value === 'string' && value.length < maxLength && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value)
     ? value
     : undefined;
 
@@ -86,12 +86,21 @@ export async function importFrom(file: string, config: Config): Promise<{ added:
 
   // Categorias com o mesmo nome são reaproveitadas.
   const categoryIds = new Map<string, string>();
+  const groupIds = new Map<string, { board: string; id: string }>();
   for (const category of manifest.categories) {
     const name = text(category?.name, 80).trim();
     if (!name) continue;
     let existing = config.categories.find((c) => c.name.toLowerCase() === name.toLowerCase());
     if (!existing) config.categories.push((existing = { id: randomUUID(), name }));
+    existing.image ??= safeImage(category.image, 800_000);
     categoryIds.set(text(category.id), existing.id);
+    for (const group of Array.isArray(category.groups) ? category.groups : []) {
+      const groupName = text(group?.name, 80).trim();
+      if (!groupName) continue;
+      let current = existing.groups?.find((g) => g.name.toLowerCase() === groupName.toLowerCase());
+      if (!current) (existing.groups ??= []).push((current = { id: randomUUID(), name: groupName }));
+      groupIds.set(text(group.id), { board: existing.id, id: current.id });
+    }
   }
 
   const soundsDir = path.join(app.getPath('userData'), 'sounds');
@@ -128,6 +137,11 @@ export async function importFrom(file: string, config: Config): Promise<{ added:
       hotkey: hotkeyFree ? hotkey : '',
       loop: saved.loop === true,
       categoryId: categoryIds.get(text(saved.categoryId)) ?? '',
+      // A categoria só vale dentro da própria mesa.
+      groupId:
+        groupIds.get(text(saved.groupId))?.board === categoryIds.get(text(saved.categoryId))
+          ? (groupIds.get(text(saved.groupId))?.id ?? '')
+          : '',
       credit: text(saved.credit) || undefined,
       image: safeImage(saved.image),
     });

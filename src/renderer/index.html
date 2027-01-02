@@ -7,19 +7,18 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <nav id="views" aria-label="Telas">
-      <button id="view-sounds" class="active">Mesa</button>
-      <button id="view-search">Adicionar sons</button>
-    </nav>
-    <div class="tools">
-      <button id="view-settings" title="Configurações" aria-label="Configurações">
+  <aside id="sidebar">
+    <nav id="boards" aria-label="Mesas"></nav>
+    <div class="side-tools">
+      <button id="view-search" class="side" title="Adicionar sons" aria-label="Adicionar sons">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v9M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM18 15v6M15 18h6"/></svg>
+      </button>
+      <button id="view-settings" class="side" title="Configurações" aria-label="Configurações">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
-      <button id="help" title="Ajuda" aria-label="Ajuda">?</button>
-
+      <button id="help" class="side" title="Ajuda" aria-label="Ajuda">?</button>
     </div>
-  </header>
+  </aside>
 
   <div id="mic-alert" role="alert" hidden>
     <span><b>Os outros não estão ouvindo sua voz.</b> Não foi possível usar o microfone. Ele pode estar desconectado, em uso ou bloqueado pelo antivírus.</span>
@@ -29,12 +28,13 @@
   <p id="status" role="status"></p>
 
   <div id="sounds-view">
-    <nav id="categories" aria-label="Categorias"></nav>
+    <div id="board-header"></div>
+    <nav id="groups" aria-label="Categorias da mesa" hidden></nav>
     <main id="grid"></main>
   </div>
 
   <div id="search-view" hidden>
-    <label class="target">Adicionar na categoria <select id="target-category"></select></label>
+    <label class="target">Adicionar em <select id="target-category"></select></label>
 
     <section class="source">
       <h2>Do computador</h2>
@@ -71,7 +71,7 @@
 
     <section>
       <h2>Backup</h2>
-      <p class="hint">Salva sons, fotos e categorias em um arquivo. Importar acrescenta ao que já existe.</p>
+      <p class="hint">Salva sons, fotos e mesas em um arquivo. Importar acrescenta ao que já existe.</p>
       <button id="backup-export">Exportar</button>
       <button id="backup-import">Importar</button>
       <p id="backup-message" class="hint" role="status"></p>
@@ -163,6 +163,16 @@
     </form>
   </dialog>
 
+  <dialog id="crop" aria-label="Ajustar imagem">
+    <p>Arraste para posicionar</p>
+    <canvas id="crop-canvas"></canvas>
+    <label class="field">Zoom<input id="crop-zoom" type="range" max="400"></label>
+    <form method="dialog">
+      <button value="cancel">Cancelar</button>
+      <button value="ok" class="primary">Usar imagem</button>
+    </form>
+  </dialog>
+
   <dialog id="capture">
     <p>Pressione o atalho</p>
     <small>Use Ctrl ou Alt junto com a tecla. F1–F24 e o teclado numérico funcionam sozinhos.<br>
@@ -170,6 +180,7 @@
   </dialog>
 
   <script src="../../dist/renderer/renderer.js"></script>
+  <script src="../../dist/renderer/crop.js"></script>
   <script src="../../dist/renderer/search.js"></script>
   <script src="../../dist/renderer/guide.js"></script>
   <script src="../../dist/renderer/mobile.js"></script>

@@ -108,14 +108,17 @@ function updateTray(): void {
   tray.on('click', showWindow);
 }
 
-/** Recorta o centro em um quadrado pequeno, guardado junto da configuração. */
-function thumbnail(file: string): string | null {
-  const image = nativeImage.createFromPath(file);
-  if (image.isEmpty()) return null;
-  const { width, height } = image.getSize();
-  const side = Math.min(width, height);
-  const square = image.crop({ x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), width: side, height: side });
-  return `data:image/jpeg;base64,${square.resize({ width: 192, height: 192, quality: 'best' }).toJPEG(85).toString('base64')}`;
+/** Aceita só o JPEG gerado pela janela de ajuste. */
+const isPicture = (value: unknown, maxLength: number): value is string =>
+  typeof value === 'string' && value.length < maxLength && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value);
+
+/** O destino de um som pode ser uma mesa ou uma categoria dentro dela. */
+function locate(target: string): { categoryId: string; groupId: string } {
+  for (const board of config.categories) {
+    if (board.id === target) return { categoryId: board.id, groupId: '' };
+    if (board.groups?.some((g) => g.id === target)) return { categoryId: board.id, groupId: target };
+  }
+  return { categoryId: '', groupId: '' };
 }
 
 // Estado consultado pelo celular.
@@ -127,8 +130,8 @@ const remoteHost: remote.RemoteHost = {
   playing: () => playingIds,
   // Sem caminhos de arquivo: o celular só precisa do que aparece no botão.
   library: () => ({
-    categories: config.categories,
-    sounds: config.sounds.map(({ id, name, image, categoryId, loop }) => ({ id, name, image, categoryId, loop })),
+    categories: config.categories.map(({ id, name, groups }) => ({ id, name, groups })), // sem as capas
+    sounds: config.sounds.map(({ id, name, image, categoryId, groupId, loop }) => ({ id, name, image, categoryId, groupId, loop })),
   }),
   play: (id) => win?.webContents.send('play', id),
   stop: (id) => win?.webContents.send('stop-one', id),
@@ -213,8 +216,6 @@ function setupIpc(): void {
     return remote.info(config.settings.remoteEnabled);
   });
 
-  const hasCategory = (id: string) => config.categories.some((c) => c.id === id);
-
   ipcMain.handle('categories:add', (_event, name: string) => {
     if (name.trim()) config.categories.push({ id: randomUUID(), name: name.trim() });
     return commit();
@@ -230,7 +231,7 @@ function setupIpc(): void {
   ipcMain.handle('categories:remove', (_event, id: string) => {
     config.categories = config.categories.filter((c) => c.id !== id);
     for (const sound of config.sounds) {
-      if (sound.categoryId === id) sound.categoryId = '';
+      if (sound.categoryId === id) Object.assign(sound, { categoryId: '', groupId: '' });
     }
     return commit();
   });
@@ -249,7 +250,7 @@ function setupIpc(): void {
         volume: 1,
         hotkey: '',
         loop: false,
-        categoryId: hasCategory(categoryId) ? categoryId : '',
+        ...locate(categoryId),
       });
     }
     return commit();
@@ -275,7 +276,7 @@ function setupIpc(): void {
       volume: 1,
       hotkey: '',
       loop: false,
-      categoryId: hasCategory(categoryId) ? categoryId : '',
+      ...locate(categoryId),
     });
     return commit();
   });
@@ -286,9 +287,7 @@ function setupIpc(): void {
     if (typeof patch.name === 'string' && patch.name.trim()) sound.name = patch.name.trim();
     if (Number.isFinite(patch.volume)) sound.volume = Math.min(1, Math.max(0, patch.volume!));
     if (typeof patch.loop === 'boolean') sound.loop = patch.loop;
-    if (typeof patch.categoryId === 'string' && (patch.categoryId === '' || hasCategory(patch.categoryId))) {
-      sound.categoryId = patch.categoryId;
-    }
+    if (typeof patch.categoryId === 'string') Object.assign(sound, locate(patch.categoryId));
     if (typeof patch.hotkey === 'string') {
       releaseHotkey(patch.hotkey);
       sound.hotkey = patch.hotkey;
@@ -305,21 +304,62 @@ function setupIpc(): void {
     return commit();
   });
 
-  ipcMain.handle('sounds:choose-image', async (_event, id: string) => {
-    const sound = config.sounds.find((s) => s.id === id);
-    if (!sound) return state();
+  // Devolve a imagem escolhida para a janela de ajuste, já reduzida.
+  ipcMain.handle('images:pick', async () => {
     const result = await dialog.showOpenDialog(win!, {
-      title: 'Escolher foto do botão',
+      title: 'Escolher imagem',
       properties: ['openFile'],
       filters: [{ name: 'Imagem', extensions: ['png', 'jpg', 'jpeg'] }],
     });
-    if (!result.filePaths[0]) return state();
-    const image = thumbnail(result.filePaths[0]);
-    if (!image) {
+    if (!result.filePaths[0]) return null;
+    let image = nativeImage.createFromPath(result.filePaths[0]);
+    if (image.isEmpty()) {
       dialog.showErrorBox('Imagem inválida', 'Não foi possível ler essa imagem. Use um arquivo PNG ou JPG.');
-      return state();
+      return null;
     }
+    const { width, height } = image.getSize();
+    if (Math.max(width, height) > 2000) {
+      image = image.resize(width > height ? { width: 2000, quality: 'best' } : { height: 2000, quality: 'best' });
+    }
+    return image.toDataURL();
+  });
+
+  ipcMain.handle('sounds:set-image', (_event, id: string, image: unknown) => {
+    const sound = config.sounds.find((s) => s.id === id);
+    if (!sound || !isPicture(image, 200_000)) return state();
     sound.image = image;
+    return commit();
+  });
+
+  ipcMain.handle('categories:set-image', (_event, id: string, image: unknown) => {
+    const board = config.categories.find((c) => c.id === id);
+    if (!board || !isPicture(image, 800_000)) return state();
+    board.image = image;
+    return commit();
+  });
+
+  ipcMain.handle('groups:add', (_event, boardId: string, name: string) => {
+    const board = config.categories.find((c) => c.id === boardId);
+    if (board && name.trim()) (board.groups ??= []).push({ id: randomUUID(), name: name.trim() });
+    return commit();
+  });
+
+  ipcMain.handle('groups:rename', (_event, id: string, name: string) => {
+    const group = config.categories.flatMap((c) => c.groups ?? []).find((g) => g.id === id);
+    if (group && name.trim()) group.name = name.trim();
+    return commit();
+  });
+
+  // Excluir uma categoria mantém os sons na mesa.
+  ipcMain.handle('groups:remove', (_event, id: string) => {
+    for (const board of config.categories) board.groups = board.groups?.filter((g) => g.id !== id);
+    for (const sound of config.sounds) if (sound.groupId === id) sound.groupId = '';
+    return commit();
+  });
+
+  ipcMain.handle('categories:remove-image', (_event, id: string) => {
+    const category = config.categories.find((c) => c.id === id);
+    if (category) delete category.image;
     return commit();
   });
 

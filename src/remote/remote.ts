@@ -1,8 +1,8 @@
 // Página aberta no celular: mostra os botões do PC e manda tocar.
 
 interface Library {
-  categories: Array<{ id: string; name: string }>;
-  sounds: Array<{ id: string; name: string; image?: string; categoryId: string; loop: boolean }>;
+  categories: Array<{ id: string; name: string; groups?: Array<{ id: string; name: string }> }>;
+  sounds: Array<{ id: string; name: string; image?: string; categoryId: string; groupId?: string; loop: boolean }>;
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -15,6 +15,7 @@ let library: Library = { categories: [], sounds: [] };
 let version = -1;
 let playing = new Set<string>();
 let category = '';
+let group = '';
 
 async function call(url: string, method = 'GET'): Promise<Response> {
   const response = await fetch(url, { method, headers: { 'X-Token': token }, signal: AbortSignal.timeout(4000) });
@@ -41,14 +42,31 @@ function render(): void {
     tab.className = id === category ? 'active' : '';
     tab.onclick = () => {
       category = id;
+      group = '';
       render();
     };
     return tab;
   });
   $('tabs').replaceChildren(...(library.categories.length ? tabs : []));
 
+  const groups = library.categories.find((c) => c.id === category)?.groups ?? [];
+  if (!groups.some((g) => g.id === group)) group = '';
+  $('groups').hidden = !groups.length;
+  $('groups').replaceChildren(
+    ...[{ id: '', name: 'Todas' }, ...groups].map(({ id, name }) => {
+      const chip = document.createElement('button');
+      chip.textContent = name;
+      chip.className = id === group ? 'active' : '';
+      chip.onclick = () => {
+        group = id;
+        render();
+      };
+      return chip;
+    }),
+  );
+
   const pads = library.sounds
-    .filter((s) => !category || s.categoryId === category)
+    .filter((s) => (!category || s.categoryId === category) && (!group || s.groupId === group))
     .map((sound) => {
       const pad = document.createElement('button');
       pad.className = 'pad';

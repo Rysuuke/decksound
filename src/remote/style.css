@@ -6,6 +6,9 @@ button { font: inherit; color: inherit; background: #262623; border: 1px solid #
 #tabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; background: #121211; }
 #tabs button { flex: none; padding: 7px 12px; font-size: 13px; color: #908e85; }
 #tabs .active { color: #ebe9e2; border-color: #ebe9e2; }
+#groups { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 8px; }
+#groups button { flex: none; padding: 5px 10px; font-size: 12px; color: #908e85; background: transparent; }
+#groups .active { color: #e9a23b; border-color: #e9a23b; }
 #message { margin: 4px 0 8px; font-size: 13px; color: #e9a23b; }
 #message:empty { display: none; }
 

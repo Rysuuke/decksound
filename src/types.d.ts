@@ -5,7 +5,8 @@ interface Sound {
   volume: number; // 0 a 1
   hotkey: string; // accelerator do Electron, '' = sem atalho
   loop: boolean; // repete até ser parado
-  categoryId: string; // '' = sem categoria
+  categoryId: string; // mesa; '' = só em "Todos os sons"
+  groupId?: string; // categoria dentro da mesa
   credit?: string; // autor e licença de sons baixados
   image?: string; // miniatura do botão, como data URL
 }
@@ -26,6 +27,13 @@ interface FreesoundPage {
 }
 
 interface Category {
+  id: string;
+  name: string;
+  image?: string; // capa da mesa, como data URL
+  groups?: Group[]; // categorias dentro da mesa
+}
+
+interface Group {
   id: string;
   name: string;
 }
@@ -78,12 +86,18 @@ interface SoundboardApi {
   addSounds(categoryId: string): Promise<AppState>;
   updateSound(id: string, patch: Partial<Omit<Sound, 'id' | 'path'>>): Promise<AppState>;
   removeSound(id: string): Promise<AppState>;
-  chooseImage(id: string): Promise<AppState>;
+  pickImage(): Promise<string | null>;
+  setImage(id: string, image: string): Promise<AppState>;
   removeImage(id: string): Promise<AppState>;
   moveSound(id: string, targetId: string): Promise<AppState>;
   addCategory(name: string): Promise<AppState>;
   renameCategory(id: string, name: string): Promise<AppState>;
   removeCategory(id: string): Promise<AppState>;
+  setCategoryImage(id: string, image: string): Promise<AppState>;
+  addGroup(categoryId: string, name: string): Promise<AppState>;
+  renameGroup(id: string, name: string): Promise<AppState>;
+  removeGroup(id: string): Promise<AppState>;
+  removeCategoryImage(id: string): Promise<AppState>;
   updateSettings(patch: Partial<Settings>): Promise<AppState>;
   readSound(id: string): Promise<Uint8Array>;
   suspendHotkeys(suspended: boolean): Promise<AppState>;

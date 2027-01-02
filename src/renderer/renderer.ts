@@ -12,10 +12,11 @@ const micSelect = $<HTMLSelectElement>('mic');
 const captureDialog = $<HTMLDialogElement>('capture');
 const stopHotkeyButton = $<HTMLButtonElement>('stop-hotkey');
 
-const categoryBar = $<HTMLElement>('categories');
+const boardList = $<HTMLElement>('boards');
 
 let state: AppState;
-let activeCategory = ''; // '' = aba "Todos"
+let activeCategory = ''; // mesa aberta; '' = todos os sons
+let activeGroup = ''; // categoria aberta na mesa; '' = todas
 
 // ---------- Áudio ----------
 
@@ -273,6 +274,9 @@ const ICONS = {
 
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
   chevron: 'M6 9l6 6 6-6',
+  plus: 'M12 5v14M5 12h14',
+  all: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  wave: 'M3 11v2M7 8v8M11 4v16M15 7v10M19 9v6',
   stop: 'M6 6h12v12H6z',
   loop: 'M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
@@ -351,7 +355,7 @@ function createControls(sound: Sound, card: HTMLElement): HTMLElement {
   loop.setAttribute('aria-pressed', String(sound.loop));
 
   const rename = iconButton('edit', 'Renomear', '', () => {
-    editText(card.querySelector('.play')!, sound.name, (name) => api.updateSound(sound.id, { name }));
+    editText(card.querySelector('.name')!, sound.name, (name) => api.updateSound(sound.id, { name }));
   });
 
   const remove = iconButton('trash', 'Remover', '', async () => {
@@ -366,29 +370,26 @@ function createControls(sound: Sound, card: HTMLElement): HTMLElement {
   row.className = 'row';
   row.append(loop, rename, remove);
 
-  const hotkey = button(sound.hotkey || 'Definir atalho', 'hotkey', async () => {
-    const accelerator = await captureHotkey();
-    if (accelerator !== null) render(await api.updateSound(sound.id, { hotkey: accelerator }));
-  });
-
   const controls = document.createElement('div');
   controls.className = 'controls';
   const photo = button(sound.image ? 'Trocar foto' : 'Adicionar foto', 'photo', async () => {
-    render(await api.chooseImage(sound.id));
+    const source = await api.pickImage();
+    const image = source && (await cropPicture(source, 192, 192));
+    if (image) render(await api.setImage(sound.id, image));
   });
   photo.prepend(icon('image'));
 
-  controls.append(volume, row, hotkey, photo);
+  controls.append(volume, row, photo);
   if (sound.image) {
     controls.append(button('Remover foto', 'photo quiet', async () => render(await api.removeImage(sound.id))));
   }
 
   if (state.config.categories.length) {
     const category = document.createElement('select');
-    category.title = 'Categoria';
-    category.add(new Option('Sem categoria', ''));
-    for (const { id, name } of state.config.categories) category.add(new Option(name, id));
-    category.value = sound.categoryId;
+    category.title = 'Mesa e categoria';
+    category.add(new Option('Sem mesa', ''));
+    for (const option of targetOptions()) category.add(option);
+    category.value = sound.groupId || sound.categoryId;
     category.addEventListener('change', async () => {
       render(await api.updateSound(sound.id, { categoryId: category.value }));
     });
@@ -405,26 +406,23 @@ function createCard(sound: Sound): HTMLElement {
   if (color) card.style.setProperty('--tag', color);
 
   const playButton = button('', 'play', () => void play(sound.id));
-  const name = document.createElement('span');
-  name.className = 'name';
-  name.textContent = sound.name;
   if (sound.image) {
     const picture = document.createElement('img');
     picture.src = sound.image;
     picture.alt = '';
     picture.draggable = false; // o arrasto é o do botão
     playButton.append(picture);
-    card.classList.add('with-image');
+  } else {
+    playButton.append(icon('wave'));
   }
-  playButton.append(name);
   playButton.title = sound.credit ? `${sound.name}\n${sound.credit}` : sound.name;
+  playButton.setAttribute('aria-label', `Tocar ${sound.name}`);
   playButton.draggable = true;
   playButton.addEventListener('dragstart', (event) => event.dataTransfer?.setData(DRAG_TYPE, sound.id));
 
   const badge = document.createElement('span');
   badge.className = 'badge';
   if (sound.loop) badge.append(icon('loop'));
-  badge.append(sound.hotkey);
 
   const toggle = iconButton('chevron', 'Ajustes do som', 'corner toggle', () => {
     if (!expanded.delete(sound.id)) expanded.add(sound.id);
@@ -437,7 +435,18 @@ function createCard(sound: Sound): HTMLElement {
   const pad = document.createElement('div');
   pad.className = 'pad';
   pad.append(playButton, badge, toggle, stop);
-  card.append(pad);
+
+  const name = document.createElement('span');
+  name.className = 'name';
+  name.textContent = sound.name;
+  name.title = sound.name;
+
+  const shortcut = button(sound.hotkey || 'Adicionar atalho', 'shortcut', async () => {
+    const accelerator = await captureHotkey();
+    if (accelerator !== null) render(await api.updateSound(sound.id, { hotkey: accelerator }));
+  });
+
+  card.append(pad, name, shortcut);
   if (expanded.has(sound.id)) card.append(createControls(sound, card));
 
   acceptSounds(card, (dragged) => api.moveSound(dragged, sound.id));
@@ -462,13 +471,69 @@ function editText(target: Element, value: string, save: (text: string) => Promis
   input.select();
 }
 
-// Não recria as abas: o segundo clique do duplo clique precisa cair no mesmo elemento.
 function selectCategory(id: string): void {
   activeCategory = id;
-  for (const tab of categoryBar.querySelectorAll<HTMLElement>('.tab')) {
-    tab.classList.toggle('active', tab.dataset.category === id);
+  activeGroup = '';
+  void showView('sounds');
+}
+
+/** Mesas e, logo abaixo de cada uma, as suas categorias. */
+function targetOptions(): HTMLOptionElement[] {
+  return state.config.categories.flatMap((board) => [
+    new Option(board.name, board.id),
+    ...(board.groups ?? []).map((g) => new Option(`${board.name} › ${g.name}`, g.id)),
+  ]);
+}
+
+// Não recria as abas: o segundo clique do duplo clique precisa cair no mesmo elemento.
+function selectGroup(id: string): void {
+  activeGroup = id;
+  for (const tab of $('groups').querySelectorAll<HTMLElement>('.tab')) {
+    tab.classList.toggle('active', tab.dataset.group === id);
   }
   renderGrid();
+}
+
+function createGroupTab({ id, name }: Group): HTMLElement {
+  const tab = document.createElement('span');
+  tab.className = id === activeGroup ? 'tab active' : 'tab';
+  tab.dataset.group = id;
+  const label = button(name, 'label', () => selectGroup(id));
+  tab.append(label);
+  // Arrastar um som até a aba coloca o som na categoria (em "Todas", tira).
+  acceptSounds(tab, (dragged) => api.updateSound(dragged, { categoryId: id || activeCategory }));
+  if (!id) return tab;
+
+  const rename = () => editText(tab, name, (text) => api.renameGroup(id, text));
+  label.title = 'Clique duplo ou F2 para renomear';
+  label.addEventListener('dblclick', rename);
+  label.addEventListener('keydown', (event) => {
+    if (event.key === 'F2') rename();
+  });
+  const remove = button('×', 'remove', async () => {
+    if (!(await askConfirm(`Excluir a categoria "${name}"? Os sons continuam na mesa.`))) return;
+    render(await api.removeGroup(id));
+  });
+  remove.title = `Excluir a categoria ${name}`;
+  remove.setAttribute('aria-label', remove.title);
+  tab.append(remove);
+  return tab;
+}
+
+function renderGroups(): void {
+  const board = currentBoard();
+  $('groups').hidden = !board;
+  if (!board) return;
+  const groups = board.groups ?? [];
+  const add = button('+ Categoria', 'manage', () => {
+    editText(add, '', async (name) => {
+      const next = await api.addGroup(board.id, name);
+      const created = next.config.categories.find((c) => c.id === board.id)?.groups ?? [];
+      if (created.length > groups.length) activeGroup = created.at(-1)!.id;
+      return next;
+    });
+  });
+  $('groups').replaceChildren(...[{ id: '', name: 'Todas' }, ...groups].map(createGroupTab), add);
 }
 
 /** Pergunta com os botões Confirmar e Cancelar. Esc também cancela. */
@@ -482,67 +547,109 @@ function askConfirm(message: string): Promise<boolean> {
   });
 }
 
-function createTab({ id, name }: Category): HTMLElement {
-  const tab = document.createElement('span');
-  tab.className = id === activeCategory ? 'tab active' : 'tab';
-  tab.dataset.category = id;
-  const label = button(name, 'label', () => selectCategory(id));
-  tab.append(label);
-  if (!id) return tab; // "Todos" não pode ser renomeada nem excluída
+const currentBoard = () => state.config.categories.find((c) => c.id === activeCategory);
 
+/** Botão da mesa no menu lateral: a capa, ou as iniciais do nome. */
+function createBoard({ id, name, image }: Category): HTMLButtonElement {
+  const board = button('', 'side board', () => selectCategory(id));
+  board.dataset.category = id;
+  board.title = id ? name : 'Todos os sons';
+  board.setAttribute('aria-label', board.title);
+  if (id === activeCategory && !$('sounds-view').hidden) board.classList.add('active');
   const color = categoryColor(id);
-  if (color) tab.style.setProperty('--tag', color);
-  // Arrastar um som até a aba muda a categoria dele.
-  acceptSounds(tab, (dragged) => api.updateSound(dragged, { categoryId: id }));
-
-  const rename = () => editText(tab, name, (text) => api.renameCategory(id, text));
-  label.title = 'Clique duplo ou F2 para renomear';
-  label.addEventListener('dblclick', rename);
-  label.addEventListener('keydown', (event) => {
-    if (event.key === 'F2') rename();
-  });
-
-  const remove = button('×', 'remove', async () => {
-    if (!(await askConfirm(`Excluir a categoria "${name}"? Os sons continuam em "Todos".`))) return;
-    if (activeCategory === id) activeCategory = '';
-    render(await api.removeCategory(id));
-  });
-  remove.title = `Excluir a categoria ${name}`;
-  remove.setAttribute('aria-label', remove.title);
-  tab.append(remove);
-  return tab;
+  if (color) board.style.setProperty('--tag', color);
+  if (!id) board.append(icon('all'));
+  else if (image) {
+    const picture = document.createElement('img');
+    picture.src = image;
+    picture.alt = '';
+    picture.draggable = false;
+    board.append(picture);
+  } else {
+    board.append(name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase());
+  }
+  // Arrastar um som até a mesa move o som para ela.
+  if (id) acceptSounds(board, (dragged) => api.updateSound(dragged, { categoryId: id }));
+  return board;
 }
 
 function renderCategories(): void {
-  const { categories } = state.config;
-  const tabs = [{ id: '', name: 'Todos' }, ...categories].map(createTab);
-
-  const add = button('+ Categoria', 'manage', () => {
-    editText(add, '', async (name) => {
-      const next = await api.addCategory(name);
-      // Abre a categoria recém-criada.
-      if (next.config.categories.length > categories.length) {
-        activeCategory = next.config.categories.at(-1)!.id;
-      }
-      return next;
-    });
+  const add = iconButton('plus', 'Nova mesa', 'side add-board', async () => {
+    const next = await api.addCategory(`Mesa ${state.config.categories.length + 1}`);
+    activeCategory = next.config.categories.at(-1)!.id;
+    state = next;
+    await showView('sounds');
+    renameBoard(); // já deixa o nome pronto para digitar
   });
-  categoryBar.replaceChildren(...tabs, add);
+  boardList.replaceChildren(...[{ id: '', name: 'Todos' }, ...state.config.categories].map(createBoard), add);
+}
+
+function renameBoard(): void {
+  const board = currentBoard();
+  const title = $('board-header').querySelector('h1');
+  if (board && title) editText(title, board.name, (name) => api.renameCategory(board.id, name));
+}
+
+/** Topo da mesa: capa, nome e ações. */
+function renderBoardHeader(): void {
+  const board = currentBoard();
+  const header = $('board-header');
+  header.style.backgroundImage = board?.image ? `url("${board.image}")` : '';
+  header.style.setProperty('--tag', categoryColor(activeCategory) ?? '#34342f');
+
+  const title = document.createElement('h1');
+  title.textContent = board?.name ?? 'Todos os sons';
+
+  const actions = document.createElement('div');
+  actions.className = 'board-actions';
+  if (board) {
+    title.tabIndex = 0;
+    title.title = 'Clique duplo ou F2 para renomear';
+    title.addEventListener('dblclick', renameBoard);
+    title.addEventListener('keydown', (event) => {
+      if (event.key === 'F2') renameBoard();
+    });
+    actions.append(
+      button(board.image ? 'Trocar capa' : 'Adicionar capa', '', async () => {
+        const source = await api.pickImage();
+        const image = source && (await cropPicture(source, 1200, 320));
+        if (image) render(await api.setCategoryImage(board.id, image));
+      }),
+    );
+    if (board.image) {
+      actions.append(button('Remover capa', '', async () => render(await api.removeCategoryImage(board.id))));
+    }
+    actions.append(
+      button('Renomear', '', renameBoard),
+      button('Excluir mesa', '', async () => {
+        if (!(await askConfirm(`Excluir a mesa "${board.name}"? Os sons continuam em "Todos os sons".`))) return;
+        activeCategory = '';
+        render(await api.removeCategory(board.id));
+      }),
+    );
+  }
+  header.replaceChildren(title, actions);
 }
 
 function renderGrid(): void {
-  const visible = state.config.sounds.filter((s) => !activeCategory || s.categoryId === activeCategory);
-  grid.replaceChildren(...visible.map(createCard));
-  showStatus(
-    state.failedHotkeys.length
-      ? `Atalhos em uso por outro programa: ${state.failedHotkeys.join(', ')}`
-      : visible.length || $('sounds-view').hidden ? '' : 'Nenhum som aqui. Use a aba "Adicionar sons".',
+  const visible = state.config.sounds.filter(
+    (s) => (!activeCategory || s.categoryId === activeCategory) && (!activeGroup || s.groupId === activeGroup),
   );
+  const add = button('', 'add-tile', () => void showView('search'));
+  const label = document.createElement('span');
+  label.textContent = 'Adicionar';
+  add.append(icon('plus'), label);
+  grid.replaceChildren(...visible.map(createCard), add);
+  showStatus(state.failedHotkeys.length ? `Atalhos em uso por outro programa: ${state.failedHotkeys.join(', ')}` : '');
 }
 
 function render(next: AppState): void {
   state = next;
+  if (activeCategory && !currentBoard()) activeCategory = '';
+  if (activeGroup && !currentBoard()?.groups?.some((g) => g.id === activeGroup)) activeGroup = '';
   renderCategories();
+  renderBoardHeader();
+  renderGroups();
   renderGrid();
   stopHotkeyButton.textContent = state.config.settings.stopHotkey || 'Definir atalho';
   syncSettings();

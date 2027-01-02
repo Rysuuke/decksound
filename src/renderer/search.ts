@@ -111,10 +111,8 @@ async function runSearch(append: boolean): Promise<void> {
 }
 
 function fillTargetCategory(): void {
-  const selected = targetCategory.value || activeCategory;
-  targetCategory.replaceChildren(new Option('Sem categoria', ''));
-  for (const { id, name } of state.config.categories) targetCategory.add(new Option(name, id));
-  targetCategory.value = state.config.categories.some((c) => c.id === selected) ? selected : '';
+  targetCategory.replaceChildren(new Option('Nenhuma (só em Todos)', ''), ...targetOptions());
+  targetCategory.value = activeGroup || activeCategory; // o que estava aberto
 }
 
 /** Mostra a busca ou o aviso de chave, e atualiza a situação da chave nas configurações. */
@@ -126,9 +124,10 @@ async function refreshKey(): Promise<void> {
   $('key-status').textContent = hasKey ? 'Chave salva. Para trocar, cole a nova.' : 'Nenhuma chave cadastrada.';
 }
 
-const VIEWS = { sounds: 'view-sounds', search: 'view-search', settings: 'view-settings' } as const;
+const VIEWS = { search: 'view-search', settings: 'view-settings' } as const;
 
-async function showView(view: keyof typeof VIEWS): Promise<void> {
+async function showView(view: 'sounds' | keyof typeof VIEWS): Promise<void> {
+  $('sounds-view').hidden = view !== 'sounds';
   for (const [name, tab] of Object.entries(VIEWS)) {
     $(`${name}-view`).hidden = name !== view;
     $(tab).classList.toggle('active', name === view);
@@ -138,6 +137,7 @@ async function showView(view: keyof typeof VIEWS): Promise<void> {
     render(state);
     return;
   }
+  renderCategories(); // tira o destaque da mesa
   showStatus('');
   if (view === 'search') fillTargetCategory();
   await refreshKey();

@@ -4,10 +4,12 @@ Soundboard para Windows: toca MP3, WAV e OGG, com atalhos globais e envio para m
 
 ## Uso
 
-- A **Mesa** mostra só os botões. A seta no canto de cada um abre volume, repetição, atalho, nome e categoria.
-- Dê um clique duplo no nome de uma aba para renomear a categoria. O **×** ao lado exclui, com confirmação.
+- O menu lateral tem uma **mesa** por grupo de sons, além de **Todos os sons**. O **+** cria uma mesa; **Adicionar capa** coloca uma imagem no topo dela. A seta no canto de um botão abre volume, repetição, nome, foto e mesa.
+- Cada mesa pode ter **categorias** (abas abaixo da capa): **+ Categoria** cria, o clique duplo renomeia e o **×** exclui.
+- Ao escolher uma capa ou foto, arraste a imagem e use o zoom para enquadrar.
+- Dê um clique duplo no nome da mesa para renomear. Excluir uma mesa não apaga os sons.
 - Nos ajustes de um botão, **Adicionar foto** coloca uma imagem PNG ou JPG nele.
-- Arraste um botão sobre outro para mudar a ordem, ou sobre uma aba para mudar a categoria.
+- Arraste um botão sobre outro para mudar a ordem, ou sobre uma mesa no menu lateral para movê-lo.
 - O quadrado no canto de um botão que está tocando para só aquele som. **Parar tudo**, no canto inferior direito, aparece enquanto há som tocando e para todos.
 - Na primeira abertura aparece um guia do VB-CABLE e da chave do Freesound. O botão **?** abre o guia de novo.
 - **Adicionar sons** reúne os arquivos do computador e a busca no Freesound.

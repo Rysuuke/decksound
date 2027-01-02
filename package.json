@@ -1,7 +1,7 @@
 {
   "name": "decksound",
   "productName": "DeckSound",
-  "version": "0.3.0",
+  "version": "0.4.1",
   "description": "DeckSound: soundboard para Windows com atalhos globais e microfone virtual",
   "private": true,
   "main": "dist/main.js",

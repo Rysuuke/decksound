@@ -13,7 +13,7 @@ const PORT = 47800;
 export interface RemoteHost {
   version(): number;
   playing(): string[];
-  library(): { categories: Category[]; sounds: Array<Pick<Sound, 'id' | 'name' | 'image' | 'categoryId' | 'loop'>> };
+  library(): { categories: Category[]; sounds: Array<Pick<Sound, 'id' | 'name' | 'image' | 'categoryId' | 'groupId' | 'loop'>> };
   play(id: string): void;
   stop(id: string): void;
   stopAll(): void;
